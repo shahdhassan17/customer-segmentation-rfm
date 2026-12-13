@@ -7,7 +7,6 @@ into human-readable RFM segment names (e.g. "Champions", "At Risk").
 """
 
 import logging
-from typing import Dict, Tuple
 
 import numpy as np
 import pandas as pd
@@ -31,7 +30,7 @@ _SEGMENT_LABELS_BY_RANK = [
 ]
 
 
-def prepare_features(rfm_behavior: pd.DataFrame) -> Tuple[pd.DataFrame, StandardScaler]:
+def prepare_features(rfm_behavior: pd.DataFrame) -> tuple[pd.DataFrame, StandardScaler]:
     """
     Log-transform the skewed features, then standard-scale them.
 
@@ -66,14 +65,14 @@ def find_best_k(scaled_df: pd.DataFrame, k_range=range(2, 11)) -> dict:
     return {"k_range": list(k_range), "inertia": inertia, "silhouette": silhouette}
 
 
-def run_kmeans(scaled_df: pd.DataFrame, k: int) -> Tuple[np.ndarray, KMeans]:
+def run_kmeans(scaled_df: pd.DataFrame, k: int) -> tuple[np.ndarray, KMeans]:
     """Fit K-Means with a chosen K and return the cluster labels + fitted model."""
     kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
     labels = kmeans.fit_predict(scaled_df)
     return labels, kmeans
 
 
-def run_pca(scaled_df: pd.DataFrame, n_components: int = 2) -> Tuple[np.ndarray, PCA]:
+def run_pca(scaled_df: pd.DataFrame, n_components: int = 2) -> tuple[np.ndarray, PCA]:
     """Reduce dimensions for visualization (e.g. a 2D scatter plot of clusters)."""
     pca = PCA(n_components=n_components)
     coords = pca.fit_transform(scaled_df)
@@ -108,7 +107,7 @@ def cluster_summary(segmented: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def label_segments(summary: pd.DataFrame) -> Dict[int, str]:
+def label_segments(summary: pd.DataFrame) -> dict[int, str]:
     """
     Turn cluster numbers into human-readable RFM segment names.
 
@@ -138,7 +137,7 @@ def label_segments(summary: pd.DataFrame) -> Dict[int, str]:
     )
     ranked_cluster_ids = scored.sort_values("value_rank", ascending=False).index.tolist()
 
-    names: Dict[int, str] = {}
+    names: dict[int, str] = {}
     for i, cluster_id in enumerate(ranked_cluster_ids):
         base_name = (
             _SEGMENT_LABELS_BY_RANK[i]

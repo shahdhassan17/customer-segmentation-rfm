@@ -110,30 +110,66 @@ def build_rfm(purchases: pd.DataFrame) -> pd.DataFrame:
     return rfm
 
 
+
 def build_return_rate(df_clean: pd.DataFrame) -> pd.DataFrame:
     """
-    Compute each customer's Return_Rate:
-        Return_Rate = (# cancelled invoices) / (total # invoices)
+    Calculate customer-level return rate based on quantities.
 
-    Cancelled invoices are identified by the 'C' prefix that this
-    dataset's invoice numbers use for credit notes.
+    Return Rate = Returned Quantity / Purchased Quantity
+
+    Purchases:
+        Positive quantities with positive prices.
+
+    Returns:
+        Negative quantities from credit note invoices (Invoice starts with C).
     """
-    returns = df_clean[df_clean["Invoice"].astype(str).str.startswith("C")].copy()
 
-    return_counts = (
-        returns.groupby("Customer ID").agg(Return_Transactions=("Invoice", "count")).reset_index()
-    )
-    transaction_counts = (
-        df_clean.groupby("Customer ID").agg(Total_Transactions=("Invoice", "count")).reset_index()
+    df = df_clean.copy()
+
+    df["Invoice"] = df["Invoice"].astype(str)
+    df["Quantity"] = pd.to_numeric(df["Quantity"], errors="coerce")
+    df["Price"] = pd.to_numeric(df["Price"], errors="coerce")
+
+    
+    purchases = df[
+        (df["Quantity"] > 0) &
+        (df["Price"] > 0) &
+        (df["Customer ID"].notna())
+    ]
+
+    purchased_quantity = (
+        purchases.groupby("Customer ID")["Quantity"]
+        .sum()
+        .rename("Purchased_Quantity")
+   )
+
+    returns = df[
+        (df["Invoice"].str.startswith("C")) &
+        (df["Quantity"] < 0) &
+        (df["Customer ID"].notna())
+    ].copy()
+
+    returns["Returned_Quantity"] = returns["Quantity"].abs()
+
+    returned_quantity = (
+        returns.groupby("Customer ID")["Returned_Quantity"]
+        .sum()
+        .rename("Returned_Quantity")
     )
 
-    return_behavior = transaction_counts.merge(return_counts, on="Customer ID", how="left")
-    return_behavior["Return_Transactions"] = return_behavior["Return_Transactions"].fillna(0)
-    return_behavior["Return_Rate"] = (
-        return_behavior["Return_Transactions"] / return_behavior["Total_Transactions"]
-    )
+    
+    return_data = pd.concat(
+        [purchased_quantity, returned_quantity],
+        axis=1
+    ).fillna(0)
 
-    return return_behavior[["Customer ID", "Return_Rate"]]
+    return_data["Return_Rate"] = (
+        return_data["Returned_Quantity"] /
+        return_data["Purchased_Quantity"].replace(0, float("nan"))
+    ).fillna(0)
+
+    return return_data.reset_index()[["Customer ID", "Return_Rate"]]
+
 
 
 def build_full_dataset(path: str) -> pd.DataFrame:

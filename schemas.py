@@ -14,7 +14,6 @@ original version did — buys three things for free:
    see the exact fields and types without reading your source code.
 """
 
-from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -68,7 +67,7 @@ class Customer(BaseModel):
     monetary: float = Field(..., alias="Monetary")
     return_rate: float = Field(..., alias="Return_Rate")
     cluster: int = Field(..., alias="Cluster")
-    segment_name: Optional[str] = None
+    segment_name: str | None = None
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -79,7 +78,7 @@ class CustomerPage(BaseModel):
     total: int
     limit: int
     offset: int
-    results: List[Customer]
+    results: list[Customer]
 
 
 class HealthStatus(BaseModel):
@@ -87,9 +86,9 @@ class HealthStatus(BaseModel):
     pipeline is actually usable, not just whether the process is alive."""
 
     status: str = Field(..., description="'ok' or 'error'")
-    customers_loaded: Optional[int] = None
-    active_k: Optional[int] = None
-    detail: Optional[str] = None
+    customers_loaded: int | None = None
+    active_k: int | None = None
+    detail: str | None = None
 
 
 class RefreshResponse(BaseModel):

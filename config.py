@@ -11,7 +11,6 @@ laptop, in CI, and on a production server with different settings.
 
 from functools import lru_cache
 from pathlib import Path
-from typing import List
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -29,7 +28,7 @@ class Settings(BaseSettings):
     # Wildcard is fine for local development. Before deploying, set this to
     # the exact origin(s) that should be allowed to call the API, e.g.
     # CORS_ORIGINS=["https://my-dashboard.onrender.com"]
-    cors_origins: List[str] = ["*"]
+    cors_origins: list[str] = ["*"]
 
     # --- Paths (not overridable via env; derived from the project layout) ---
     base_dir: Path = Path(__file__).parent
