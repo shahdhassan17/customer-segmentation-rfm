@@ -24,4 +24,12 @@ models/
 .coverage
 htmlcov/
 .ruff_cache/
-/online_retail_II.xlsx
+online_retail_II.xlsx
+# MLflow
+mlflow.db
+mlflow.db-shm
+mlflow.db-wal
+mlflow-artifacts/
+
+# DVC cache
+.dvc/cache/

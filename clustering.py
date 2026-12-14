@@ -60,7 +60,16 @@ def find_best_k(scaled_df: pd.DataFrame, k_range=range(2, 11)) -> dict:
         kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
         labels = kmeans.fit_predict(scaled_df)
         inertia.append(float(kmeans.inertia_))
-        silhouette.append(float(silhouette_score(scaled_df, labels)))
+        silhouette.append(
+    float(
+        silhouette_score(
+            scaled_df,
+            labels,
+            sample_size=min(2000, len(scaled_df)),
+            random_state=42,
+        )
+    )
+)
 
     return {"k_range": list(k_range), "inertia": inertia, "silhouette": silhouette}
 

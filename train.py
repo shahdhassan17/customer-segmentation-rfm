@@ -11,7 +11,6 @@ Offline training pipeline:
 7. Fit PCA for visualization.
 8. Save reproducible model artifacts.
 """
-
 import argparse
 import hashlib
 import json
@@ -21,6 +20,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import joblib
+import mlflow
 import pandas as pd
 import sklearn
 from sklearn.metrics import silhouette_score
@@ -62,7 +62,7 @@ def calculate_file_hash(file_path: Path) -> str:
     return sha256.hexdigest()
 
 
-def train(k: int | None = None) -> dict:
+def _train(k: int | None = None) -> dict:
     """Run the complete offline training pipeline."""
 
     k = k or settings.default_k
@@ -293,6 +293,57 @@ def train(k: int | None = None) -> dict:
     )
 
     return metadata
+
+def train(k: int | None = None) -> dict:
+    """Run training and track the experiment with MLflow."""
+
+    k = k or settings.default_k
+
+    # Connect to the running MLflow server
+    mlflow.set_tracking_uri("http://127.0.0.1:5000")
+
+    mlflow.set_experiment("customer-segmentation-rfm")
+
+    with mlflow.start_run(run_name=f"kmeans-k-{k}"):
+
+        # Log training parameters
+        mlflow.log_params({
+            "algorithm": "KMeans",
+            "n_clusters": k,
+            "features": ",".join(FEATURES),
+            "preprocessing": "log1p,StandardScaler",
+            "random_state": 42,
+        })
+
+        # Execute the existing training pipeline
+        metadata = _train(k=k)
+
+        # Log evaluation metrics
+        mlflow.log_metrics({
+            "silhouette_score": metadata["evaluation"]["silhouette_score"],
+            "inertia": metadata["evaluation"]["inertia"],
+            "customers_count": metadata["dataset"]["customers"],
+            "pca_variance_pc1": metadata["pca"]["explained_variance_ratio"][0],
+            "pca_variance_pc2": metadata["pca"]["explained_variance_ratio"][1],
+        })
+
+        # Log dataset and model information
+        mlflow.set_tags({
+            "model_name": metadata["model_name"],
+            "model_version": metadata["model_version"],
+            "dataset_sha256": metadata["dataset"]["sha256"],
+            "algorithm": metadata["algorithm"],
+        })
+
+        # Log all saved model artifacts
+        mlflow.log_artifacts(
+            str(ARTIFACTS_DIR),
+            artifact_path="model_artifacts",
+        )
+
+        logger.info("MLflow tracking completed.")
+
+    return metadata        
 
 
 if __name__ == "__main__":
