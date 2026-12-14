@@ -7,14 +7,12 @@ pipeline {
     }
 
     stages {
-        stage('Install Dependencies') {
+        stage('Build CI Image') {
             steps {
                 sh '''
-                    docker run --rm \
-                      -v "$WORKSPACE:/app" \
-                      -w /app \
-                      python:3.14-slim \
-                      sh -c "pip install --no-cache-dir -r requirements.txt pytest httpx ruff"
+                    docker build \
+                      -f Dockerfile.ci \
+                      -t customer-segmentation-ci:${BUILD_NUMBER} .
                 '''
             }
         }
@@ -23,10 +21,8 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm \
-                      -v "$WORKSPACE:/app" \
-                      -w /app \
-                      python:3.14-slim \
-                      sh -c "pip install --no-cache-dir ruff && ruff check ."
+                      customer-segmentation-ci:${BUILD_NUMBER} \
+                      ruff check .
                 '''
             }
         }
@@ -35,20 +31,20 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm \
-                      -v "$WORKSPACE:/app" \
-                      -w /app \
-                      python:3.14-slim \
-                      sh -c "pip install --no-cache-dir -r requirements.txt pytest httpx && python -m pytest -q"
+                      customer-segmentation-ci:${BUILD_NUMBER} \
+                      python -m pytest -q
                 '''
             }
         }
 
-        stage('Build Docker Image') {
+        stage('Build Application Image') {
             steps {
                 sh '''
-                    docker build -t customer-segmentation-api:${BUILD_NUMBER} .
+                    docker build \
+                      -t customer-segmentation-api:${BUILD_NUMBER} .
                 '''
             }
         }
     }
 }
+
