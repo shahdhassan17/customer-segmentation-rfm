@@ -1,0 +1,44 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: customer-segmentation-api
+  namespace: customer-segmentation
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: customer-segmentation-api
+  template:
+    metadata:
+      labels:
+        app: customer-segmentation-api
+    spec:
+      containers:
+        - name: api
+          image: customer-segmentation-api:3
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: customer-segmentation-config
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 20
