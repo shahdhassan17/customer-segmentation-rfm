@@ -14,6 +14,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from prometheus_fastapi_instrumentator import Instrumentator
 
 from clustering import cluster_summary
 from config import get_settings
@@ -108,15 +109,18 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    # No external resources to release.
-
-
+    # No external resources to release
 app = FastAPI(
     title=settings.api_title,
     version=settings.api_version,
     lifespan=lifespan,
 )
 
+Instrumentator().instrument(app).expose(
+    app,
+    endpoint="/metrics",
+    include_in_schema=False,
+)
 
 app.add_middleware(
     CORSMiddleware,
