@@ -45,6 +45,19 @@ pipeline {
                 '''
             }
         }
+	stage('Deploy Application') {
+    	  steps {
+            sh '''
+              docker rm -f customer-segmentation-api-cd || true
+
+              docker run -d \
+              --name customer-segmentation-api-cd \
+              --restart unless-stopped \
+              -p 8002:8000 \
+              customer-segmentation-api:${BUILD_NUMBER}
+        '''
+    }
+}
     }
 }
 
