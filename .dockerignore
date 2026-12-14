@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+venv/
+.venv/
+
+# Git
+.git/
+.gitignore
+
+# Tests and reports
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+tests/
+
+# Dataset
+*.xlsx
+*.csv
+
+# MLflow local data
+mlflow.db
+mlflow.db-shm
+mlflow.db-wal
+mlflow-artifacts/
+mlruns/
+
+# DVC cache
+.dvc/cache/
+.dvc/tmp/
+
+# Other
+.env

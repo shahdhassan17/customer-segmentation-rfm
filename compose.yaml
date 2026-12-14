@@ -1,0 +1,28 @@
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: customer-segmentation-api:1.1
+    container_name: customer-segmentation-api
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  mlflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.mlflow
+    image: customer-segmentation-mlflow:1.0
+    container_name: customer-segmentation-mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_db:/mlflow
+      - mlflow_artifacts:/mlflow/artifacts
+    restart: unless-stopped
+
+volumes:
+  mlflow_db:
+  mlflow_artifacts:
