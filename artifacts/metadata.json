@@ -1,0 +1,98 @@
+{
+    "model_name": "customer-segmentation-kmeans",
+    "model_version": "20261214T113000Z",
+    "trained_at": "2026-12-14T11:30:00.101792+00:00",
+    "algorithm": "KMeans",
+    "n_clusters": 4,
+    "features": [
+        "Recency",
+        "Frequency",
+        "Monetary",
+        "Return_Rate"
+    ],
+    "preprocessing": [
+        "log1p",
+        "StandardScaler"
+    ],
+    "dataset": {
+        "path": "online_retail_II.xlsx",
+        "sha256": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+        "customers": 5878
+    },
+    "evaluation": {
+        "inertia": 8032.80932019701,
+        "silhouette_score": 0.3285735667124801
+    },
+    "elbow_evaluation": [
+        {
+            "k": 2,
+            "inertia": 14462.706210671044,
+            "silhouette": 0.3986350722594202
+        },
+        {
+            "k": 3,
+            "inertia": 10246.748832596393,
+            "silhouette": 0.4209413620678371
+        },
+        {
+            "k": 4,
+            "inertia": 8032.80932019701,
+            "silhouette": 0.3285735667124801
+        },
+        {
+            "k": 5,
+            "inertia": 6614.225165853494,
+            "silhouette": 0.34444669981699416
+        },
+        {
+            "k": 6,
+            "inertia": 5798.962266754204,
+            "silhouette": 0.3241878557562547
+        },
+        {
+            "k": 7,
+            "inertia": 5056.249640461085,
+            "silhouette": 0.3342956402787373
+        },
+        {
+            "k": 8,
+            "inertia": 4522.076263756992,
+            "silhouette": 0.317808802085599
+        },
+        {
+            "k": 9,
+            "inertia": 4166.37459799526,
+            "silhouette": 0.29107574823131815
+        },
+        {
+            "k": 10,
+            "inertia": 3893.453090792932,
+            "silhouette": 0.28709740627491087
+        }
+    ],
+    "pca": {
+        "n_components": 2,
+        "explained_variance_ratio": [
+            0.5730774180304883,
+            0.2507559015948585
+        ]
+    },
+    "cluster_sizes": {
+        "3": 2353,
+        "1": 2244,
+        "2": 1213,
+        "0": 68
+    },
+    "segment_mapping": {
+        "2": "Champions",
+        "1": "Loyal Customers",
+        "0": "Potential Loyalists (High Returns)",
+        "3": "At Risk"
+    },
+    "environment": {
+        "python": "3.14.4",
+        "pandas": "2.3.3",
+        "scikit_learn": "1.10.0"
+    },
+    "random_state": 42
+}
