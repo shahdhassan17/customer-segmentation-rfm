@@ -115,7 +115,7 @@ def build_return_rate(df_clean: pd.DataFrame) -> pd.DataFrame:
     """
     Calculate customer-level return rate based on quantities.
 
-    Return Rate = Returned Quantity / Purchased Quantity
+    Return Rate = Returned Quantity / Purchased Quantity, capped at 1.0
 
     Purchases:
         Positive quantities with positive prices.
@@ -166,7 +166,7 @@ def build_return_rate(df_clean: pd.DataFrame) -> pd.DataFrame:
     return_data["Return_Rate"] = (
         return_data["Returned_Quantity"] /
         return_data["Purchased_Quantity"].replace(0, float("nan"))
-    ).fillna(0)
+    ).fillna(0).clip(upper=1)  # returns of items bought before the data window can exceed 100%
 
     return return_data.reset_index()[["Customer ID", "Return_Rate"]]
 

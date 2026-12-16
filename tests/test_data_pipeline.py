@@ -252,7 +252,10 @@ def test_return_rate_without_returns():
     assert rate == 0
 
 
-def test_return_rate_can_exceed_100_percent():
+def test_return_rate_is_capped_at_100_percent():
+    # Returning more than was bought in the window means the items were
+    # bought before the data starts; cap so a few customers cannot dominate
+    # the clustering.
     df = pd.DataFrame({
         "Customer ID": [1003, 1003],
         "Invoice": ["500004", "C500005"],
@@ -266,7 +269,7 @@ def test_return_rate_can_exceed_100_percent():
         result["Customer ID"] == 1003, "Return_Rate"
     ].iloc[0]
 
-    assert rate == pytest.approx(1.50)
+    assert rate == pytest.approx(1.0)
 
 
 def test_customer_with_returns_but_no_valid_purchases():

@@ -157,9 +157,9 @@ def test_label_segments_assigns_expected_ranked_names():
     result = label_segments(summary)
 
     assert result[0] == "Champions"
-    assert result[1] == "Loyal Customers"
-    assert result[2] == "Potential Loyalists"
-    assert result[3] == "At Risk (High Returns)"
+    assert result[1] == "Potential Loyalists"
+    assert result[2] == "At Risk"
+    assert result[3] == "Lost (High Returns)"
 
 
 def test_label_segments_marks_high_return_cluster():
@@ -178,6 +178,42 @@ def test_label_segments_does_not_mark_normal_return_clusters():
     assert "(High Returns)" not in result[0]
     assert "(High Returns)" not in result[1]
     assert "(High Returns)" not in result[2]
+
+
+def _ranked_summary(n):
+    """n clusters where cluster 0 is best and cluster n-1 is worst."""
+    return pd.DataFrame(
+        {
+            "Avg_Recency": [10 * (i + 1) for i in range(n)],
+            "Avg_Frequency": [10 * (n - i) for i in range(n)],
+            "Avg_Monetary": [100 * (n - i) for i in range(n)],
+            "Avg_Return_Rate": [0.0] * n,
+        },
+        index=pd.Index(range(n), name="Cluster"),
+    )
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 5, 6])
+def test_label_segments_spans_best_to_worst_with_unique_names(n):
+    result = label_segments(_ranked_summary(n))
+
+    assert result[0] == "Champions"
+    assert len(set(result.values())) == n
+    if n > 1:
+        assert result[n - 1] == "Lost"
+
+
+def test_label_segments_uses_every_name_in_order_for_six_clusters():
+    result = label_segments(_ranked_summary(6))
+
+    assert [result[i] for i in range(6)] == [
+        "Champions",
+        "Loyal Customers",
+        "Potential Loyalists",
+        "At Risk",
+        "Hibernating",
+        "Lost",
+    ]
 
 
 def test_label_segments_supports_more_than_six_clusters():

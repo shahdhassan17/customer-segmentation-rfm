@@ -19,7 +19,8 @@ logger = logging.getLogger(__name__)
 
 FEATURES = ["Recency", "Frequency", "Monetary", "Return_Rate"]
 
-# Ordered best-to-worst; clusters beyond this list just get "Segment {id}".
+# Ordered best-to-worst. label_segments() spreads these across the ranked
+# clusters; clusters beyond this list just get "Segment {id}".
 _SEGMENT_LABELS_BY_RANK = [
     "Champions",
     "Loyal Customers",
@@ -123,7 +124,10 @@ def label_segments(summary: pd.DataFrame) -> dict[int, str]:
     Clusters are ranked, not thresholded against fixed numbers, because
     "high frequency" means something different in every dataset. A
     cluster earns a better rank the lower its average Recency and the
-    higher its average Frequency and Monetary value are. A cluster whose
+    higher its average Frequency and Monetary value are. Names are spread
+    across the full scale (K=4 gives Champions, Potential Loyalists,
+    At Risk, Lost), so the worst cluster is never called "At Risk" just
+    because K is small. A cluster whose
     average Return_Rate is unusually high (more than 1 std dev above the
     mean across clusters) gets a "(High Returns)" suffix regardless of
     its value rank, since that's operationally important on its own.
@@ -146,13 +150,20 @@ def label_segments(summary: pd.DataFrame) -> dict[int, str]:
     )
     ranked_cluster_ids = scored.sort_values("value_rank", ascending=False).index.tolist()
 
+    n_clusters = len(ranked_cluster_ids)
+    last = len(_SEGMENT_LABELS_BY_RANK) - 1
+
     names: dict[int, str] = {}
     for i, cluster_id in enumerate(ranked_cluster_ids):
-        base_name = (
-            _SEGMENT_LABELS_BY_RANK[i]
-            if i < len(_SEGMENT_LABELS_BY_RANK)
-            else f"Segment {cluster_id}"
-        )
+        if n_clusters > last + 1:
+            # More clusters than names: name the top ones, number the rest.
+            base_name = (
+                _SEGMENT_LABELS_BY_RANK[i] if i <= last else f"Segment {cluster_id}"
+            )
+        else:
+            # Spread the names over the whole best-to-worst scale, so the
+            # least active cluster is "Lost" even when K is small.
+            base_name = _SEGMENT_LABELS_BY_RANK[round(i * last / max(n_clusters - 1, 1))]
         names[int(cluster_id)] = base_name
 
     return_std = scored["Avg_Return_Rate"].std()
