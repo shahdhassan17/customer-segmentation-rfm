@@ -14,7 +14,7 @@ venv/
 # Dataset
 
 # ML artifacts
-artifacts/
+# artifacts/ is committed on purpose: it is the model bundle the Docker image ships.
 mlruns/
 models/
 
