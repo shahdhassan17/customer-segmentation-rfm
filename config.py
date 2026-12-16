@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     data_path: str = "online_retail_II.xlsx"
     default_k: int = 4
 
+    # --- Experiment tracking (env: MLFLOW_TRACKING_URI) ---
+    mlflow_tracking_uri: str = "http://127.0.0.1:5000"
+
     # --- API metadata ---
     api_title: str = "Customer Segmentation API"
     api_version: str = "1.0.0"

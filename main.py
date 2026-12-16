@@ -10,15 +10,17 @@ It does not perform model training.
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Query
+import pandas as pd
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from prometheus_client import Counter, Gauge, Info
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from clustering import cluster_summary
 from config import get_settings
-from model_loader import ModelBundle, load_model
+from model_loader import ModelBundle, load_model, predict_customers
 from schemas import (
     ClusterSize,
     ClusterSummary,
@@ -27,6 +29,8 @@ from schemas import (
     ElbowPoint,
     HealthStatus,
     PCAPoint,
+    PredictRequest,
+    PredictResponse,
     RefreshResponse,
 )
 
@@ -38,6 +42,30 @@ logging.basicConfig(
 )
 
 logger = logging.getLogger("customer_segmentation")
+
+
+# ---------------------------------------------------------
+# Model metrics (scraped by Prometheus next to the HTTP metrics)
+# ---------------------------------------------------------
+
+MODEL_LOADED = Gauge(
+    "segmentation_model_loaded",
+    "1 if a trained model is loaded and serving, else 0",
+)
+MODEL_INFO = Info(
+    "segmentation_model",
+    "Version, K and MLflow run of the loaded model",
+)
+SEGMENT_CUSTOMERS = Gauge(
+    "segmentation_segment_customers",
+    "Customers per segment in the loaded model",
+    ["segment"],
+)
+PREDICTIONS = Counter(
+    "segmentation_predictions",
+    "Customers scored by /api/predict, per predicted segment",
+    ["segment"],
+)
 
 
 # ---------------------------------------------------------
@@ -73,6 +101,17 @@ class PipelineCache:
         self.segment_names = bundle.segment_mapping
         self.k = bundle.model.n_clusters
         self.error = None
+
+        MODEL_LOADED.set(1)
+        MODEL_INFO.info({
+            "version": str(bundle.metadata.get("model_version")),
+            "mlflow_run_id": str(bundle.metadata.get("mlflow_run_id") or ""),
+            "k": str(self.k),
+        })
+        SEGMENT_CUSTOMERS.clear()
+        for cluster_id, count in self.segmented["Cluster"].value_counts().items():
+            segment = self.segment_names.get(int(cluster_id), f"Segment {cluster_id}")
+            SEGMENT_CUSTOMERS.labels(segment).set(int(count))
 
         logger.info(
             "Model ready: %d customers, %d clusters, version %s",
@@ -192,9 +231,14 @@ def api_info():
     response_model=HealthStatus,
     tags=["meta"],
 )
-def health():
+def health(response: Response):
+    """
+    200 when a model is loaded, 503 when it is not, so a Kubernetes
+    readiness probe stops sending traffic to a pod that cannot serve.
+    """
 
     if cache.bundle is None:
+        response.status_code = 503
         return HealthStatus(
             status="error",
             detail=cache.error or "Model not loaded.",
@@ -204,6 +248,8 @@ def health():
         status="ok",
         customers_loaded=len(cache.segmented),
         active_k=cache.k,
+        model_version=cache.bundle.metadata.get("model_version"),
+        mlflow_run_id=cache.bundle.metadata.get("mlflow_run_id"),
     )
 
 
@@ -463,4 +509,37 @@ def list_customers(
         limit=limit,
         offset=offset,
         results=page.to_dict(orient="records"),
+    )
+
+
+# ---------------------------------------------------------
+# Online inference
+# ---------------------------------------------------------
+
+@app.post(
+    "/api/predict",
+    response_model=PredictResponse,
+    tags=["model"],
+)
+def predict(customer: PredictRequest):
+    """Assign a new customer to a segment with the loaded model (no retraining)."""
+
+    cache.ensure_ready()
+
+    features = pd.DataFrame([{
+        "Recency": customer.recency,
+        "Frequency": customer.frequency,
+        "Monetary": customer.monetary,
+        "Return_Rate": customer.return_rate,
+    }])
+
+    cluster = int(predict_customers(features, cache.bundle)[0])
+    segment_name = cache.segment_names.get(cluster, f"Segment {cluster}")
+
+    PREDICTIONS.labels(segment_name).inc()
+
+    return PredictResponse(
+        cluster=cluster,
+        segment_name=segment_name,
+        model_version=cache.bundle.metadata.get("model_version"),
     )

@@ -62,7 +62,7 @@ def calculate_file_hash(file_path: Path) -> str:
     return sha256.hexdigest()
 
 
-def _train(k: int | None = None) -> dict:
+def _train(k: int | None = None, mlflow_run_id: str | None = None) -> dict:
     """Run the complete offline training pipeline."""
 
     k = k or settings.default_k
@@ -237,6 +237,7 @@ def _train(k: int | None = None) -> dict:
             "%Y%m%dT%H%M%SZ"
         ),
         "trained_at": trained_at.isoformat(),
+        "mlflow_run_id": mlflow_run_id,
         "algorithm": "KMeans",
         "n_clusters": k,
         "features": FEATURES,
@@ -299,12 +300,12 @@ def train(k: int | None = None) -> dict:
 
     k = k or settings.default_k
 
-    # Connect to the running MLflow server
-    mlflow.set_tracking_uri("http://127.0.0.1:5000")
+    # Connect to MLflow (override with the MLFLOW_TRACKING_URI env var)
+    mlflow.set_tracking_uri(settings.mlflow_tracking_uri)
 
     mlflow.set_experiment("customer-segmentation-rfm")
 
-    with mlflow.start_run(run_name=f"kmeans-k-{k}"):
+    with mlflow.start_run(run_name=f"kmeans-k-{k}") as run:
 
         # Log training parameters
         mlflow.log_params({
@@ -316,7 +317,9 @@ def train(k: int | None = None) -> dict:
         })
 
         # Execute the existing training pipeline
-        metadata = _train(k=k)
+        # The run id is saved in metadata.json, so the deployed model can be
+        # traced back to this exact MLflow run.
+        metadata = _train(k=k, mlflow_run_id=run.info.run_id)
 
         # Log evaluation metrics
         mlflow.log_metrics({
