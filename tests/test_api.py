@@ -307,7 +307,8 @@ def test_model_loading_failure_during_startup(monkeypatch):
     with TestClient(main_module.app) as test_client:
         response = test_client.get("/api/health")
 
-    assert response.status_code == 200
+    # 503 so a Kubernetes readiness probe takes the pod out of service.
+    assert response.status_code == 503
     assert response.json()["status"] == "error"
     assert response.json()["detail"] == "Model artifacts are missing"
 
@@ -386,7 +387,7 @@ def test_health_returns_error_when_model_is_not_loaded(client):
 
     response = api_client.get("/api/health")
 
-    assert response.status_code == 200
+    assert response.status_code == 503
     assert response.json()["status"] == "error"
     assert response.json()["detail"] == "Model not loaded."
 
@@ -443,3 +444,95 @@ def test_list_customers_filters_by_cluster(client):
         customer["Cluster"] == 0
         for customer in data["results"]
     )
+
+
+# -------------------------
+# Model traceability, inference and metrics
+# -------------------------
+
+def test_health_reports_model_version(client):
+    api_client, _ = client
+
+    body = api_client.get("/api/health").json()
+
+    assert body["model_version"] == "test-version"
+    assert body["mlflow_run_id"] is None
+
+
+def test_predict_returns_a_known_segment(client):
+    api_client, _ = client
+
+    response = api_client.post(
+        "/api/predict",
+        json={"recency": 5, "frequency": 40, "monetary": 4500, "return_rate": 0.0},
+    )
+
+    assert response.status_code == 200
+
+    body = response.json()
+
+    assert body["cluster"] in main_module.cache.segment_names
+    assert body["segment_name"] == main_module.cache.segment_names[body["cluster"]]
+    assert body["model_version"] == "test-version"
+
+
+def test_predict_matches_training_assignment(client):
+    api_client, _ = client
+
+    customer = main_module.cache.segmented.iloc[0]
+
+    response = api_client.post(
+        "/api/predict",
+        json={
+            "recency": int(customer["Recency"]),
+            "frequency": int(customer["Frequency"]),
+            "monetary": float(customer["Monetary"]),
+            "return_rate": float(customer["Return_Rate"]),
+        },
+    )
+
+    assert response.json()["cluster"] == int(customer["Cluster"])
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"recency": -1, "frequency": 1, "monetary": 10},
+        {"recency": 1, "frequency": 0, "monetary": 10},
+        {"recency": 1, "frequency": 1, "monetary": 10, "return_rate": 1.5},
+        {"recency": 1, "frequency": 1},
+    ],
+)
+def test_predict_rejects_invalid_input(client, payload):
+    api_client, _ = client
+
+    assert api_client.post("/api/predict", json=payload).status_code == 422
+
+
+def test_predict_returns_503_without_model(client):
+    api_client, _ = client
+
+    main_module.cache.bundle = None
+
+    response = api_client.post(
+        "/api/predict",
+        json={"recency": 5, "frequency": 4, "monetary": 450},
+    )
+
+    assert response.status_code == 503
+
+
+def test_metrics_expose_model_state(client):
+    api_client, _ = client
+
+    api_client.post(
+        "/api/predict",
+        json={"recency": 5, "frequency": 4, "monetary": 450},
+    )
+
+    metrics = api_client.get("/metrics").text
+
+    assert "segmentation_model_loaded 1.0" in metrics
+    assert 'segmentation_model_info{k="4"' in metrics
+    assert "segmentation_segment_customers{" in metrics
+    assert "segmentation_predictions_total{" in metrics

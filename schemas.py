@@ -88,7 +88,24 @@ class HealthStatus(BaseModel):
     status: str = Field(..., description="'ok' or 'error'")
     customers_loaded: int | None = None
     active_k: int | None = None
+    model_version: str | None = None
+    mlflow_run_id: str | None = Field(None, description="MLflow run that produced the loaded model")
     detail: str | None = None
+
+
+class PredictRequest(BaseModel):
+    """RFM + Return_Rate of one customer to score with the loaded model."""
+
+    recency: int = Field(..., ge=0, description="Days since the last purchase")
+    frequency: int = Field(..., ge=1, description="Number of distinct invoices")
+    monetary: float = Field(..., ge=0, description="Total spend")
+    return_rate: float = Field(0.0, ge=0, le=1, description="Returned / purchased quantity")
+
+
+class PredictResponse(BaseModel):
+    cluster: int
+    segment_name: str
+    model_version: str | None = None
 
 
 class RefreshResponse(BaseModel):

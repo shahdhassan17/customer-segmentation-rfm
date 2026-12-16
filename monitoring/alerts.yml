@@ -1,0 +1,45 @@
+# Alert rules loaded by Prometheus (see rule_files in prometheus.yml).
+# Firing alerts show up at http://localhost:9090/alerts.
+groups:
+  - name: customer-segmentation-api
+    rules:
+      - alert: ApiDown
+        expr: up{job="customer-segmentation-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Customer segmentation API is down"
+          description: "Prometheus has not been able to scrape the API for 1 minute."
+
+      - alert: ModelNotLoaded
+        expr: segmentation_model_loaded == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API is running without a model"
+          description: "The API is up but has no trained model loaded, so it answers 503. Check the artifacts/ folder."
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="customer-segmentation-api", status="5xx"}[5m]))
+            / sum(rate(http_requests_total{job="customer-segmentation-api"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of API requests fail"
+          description: "5xx responses are above 5% of all requests for 5 minutes."
+
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_highr_seconds_bucket{job="customer-segmentation-api"}[5m]))
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API is slow"
+          description: "95% of requests take longer than 1 second, for 5 minutes."

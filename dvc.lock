@@ -1,0 +1,31 @@
+schema: '2.0'
+stages:
+  train:
+    cmd: python train.py
+    deps:
+    - path: clustering.py
+      hash: md5
+      md5: a76807ce5aac34fa18c578fcde365550
+      size: 6080
+    - path: config.py
+      hash: md5
+      md5: f22ac7ab447c8843a125769a79a1d35a
+      size: 1767
+    - path: data_pipeline.py
+      hash: md5
+      md5: bd4fdb9dc694670ae9e59ced4e8b7f87
+      size: 6188
+    - path: online_retail_II.xlsx
+      hash: md5
+      md5: ed54ccfc5d358481c399cc11d0a244be
+      size: 45622278
+    - path: train.py
+      hash: md5
+      md5: d21e093c40ae0e2854c914ceb8fde874
+      size: 9311
+    outs:
+    - path: artifacts
+      hash: md5
+      md5: e52710fe4533683bb6880045f9e860df.dir
+      size: 384611
+      nfiles: 7

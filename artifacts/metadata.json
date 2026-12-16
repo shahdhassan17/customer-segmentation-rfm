@@ -1,7 +1,8 @@
 {
     "model_name": "customer-segmentation-kmeans",
-    "model_version": "20261214T113000Z",
-    "trained_at": "2026-12-14T11:30:00.101792+00:00",
+    "model_version": "20261216T075913Z",
+    "trained_at": "2026-12-16T07:59:13.571675+00:00",
+    "mlflow_run_id": "b46719afe92a4477b0394884b14c5e5e",
     "algorithm": "KMeans",
     "n_clusters": 4,
     "features": [
@@ -20,77 +21,77 @@
         "customers": 5878
     },
     "evaluation": {
-        "inertia": 8032.80932019701,
-        "silhouette_score": 0.3285735667124801
+        "inertia": 7847.97615525586,
+        "silhouette_score": 0.33315204222075284
     },
     "elbow_evaluation": [
         {
             "k": 2,
-            "inertia": 14462.706210671044,
-            "silhouette": 0.3986350722594202
+            "inertia": 14464.456838171585,
+            "silhouette": 0.39530976158296927
         },
         {
             "k": 3,
-            "inertia": 10246.748832596393,
-            "silhouette": 0.4209413620678371
+            "inertia": 10050.83158396915,
+            "silhouette": 0.42240880940402087
         },
         {
             "k": 4,
-            "inertia": 8032.80932019701,
-            "silhouette": 0.3285735667124801
+            "inertia": 7847.97615525586,
+            "silhouette": 0.33315204222075284
         },
         {
             "k": 5,
-            "inertia": 6614.225165853494,
-            "silhouette": 0.34444669981699416
+            "inertia": 6439.701036985826,
+            "silhouette": 0.3454377928007571
         },
         {
             "k": 6,
-            "inertia": 5798.962266754204,
-            "silhouette": 0.3241878557562547
+            "inertia": 5625.510178750299,
+            "silhouette": 0.3248587753777543
         },
         {
             "k": 7,
-            "inertia": 5056.249640461085,
-            "silhouette": 0.3342956402787373
+            "inertia": 4950.279322210139,
+            "silhouette": 0.32981756985724237
         },
         {
             "k": 8,
-            "inertia": 4522.076263756992,
-            "silhouette": 0.317808802085599
+            "inertia": 4416.502341985721,
+            "silhouette": 0.3165240672829354
         },
         {
             "k": 9,
-            "inertia": 4166.37459799526,
-            "silhouette": 0.29107574823131815
+            "inertia": 4059.35595233191,
+            "silhouette": 0.2931009730715333
         },
         {
             "k": 10,
-            "inertia": 3893.453090792932,
-            "silhouette": 0.28709740627491087
+            "inertia": 3776.1306568705977,
+            "silhouette": 0.2732098688324672
         }
     ],
     "pca": {
         "n_components": 2,
         "explained_variance_ratio": [
-            0.5730774180304883,
-            0.2507559015948585
+            0.5729420364548752,
+            0.2508682797210086
         ]
     },
     "cluster_sizes": {
-        "3": 2353,
-        "1": 2244,
-        "2": 1213,
-        "0": 68
+        "1": 2411,
+        "2": 2247,
+        "0": 1126,
+        "3": 94
     },
     "segment_mapping": {
-        "2": "Champions",
-        "1": "Loyal Customers",
-        "0": "Potential Loyalists (High Returns)",
-        "3": "At Risk"
+        "0": "Champions",
+        "2": "Potential Loyalists",
+        "3": "At Risk (High Returns)",
+        "1": "Lost"
     },
     "environment": {
-        "python": "3.14.4",
+        "python": "3.14.10",
         "pandas": "2.3.3",
         "scikit_learn": "1.10.0"
     },

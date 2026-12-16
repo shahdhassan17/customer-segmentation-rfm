@@ -1,0 +1,15 @@
+# `dvc repro` retrains only when the data or the training code changed.
+# It needs the MLflow server (docker compose up -d mlflow) or MLFLOW_TRACKING_URI.
+stages:
+  train:
+    cmd: python train.py
+    deps:
+      - online_retail_II.xlsx
+      - data_pipeline.py
+      - clustering.py
+      - config.py
+      - train.py
+    outs:
+      # Not cached by DVC: git keeps artifacts/ because the Docker image ships it.
+      - artifacts:
+          cache: false

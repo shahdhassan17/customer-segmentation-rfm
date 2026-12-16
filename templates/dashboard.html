@@ -52,7 +52,6 @@
     border-radius:8px; padding:8px 12px; font-family:'IBM Plex Mono',monospace; font-size:12px;
   }
   #apiBase{ width:220px; }
-  #kInput{ width:56px; text-align:center; }
   button{
     background:var(--amber); color:#1a1300; border:none; border-radius:8px;
     padding:9px 16px; font-family:'Inter',sans-serif; font-weight:600; font-size:13px;
@@ -149,7 +148,7 @@
     </div>
   </div>
   <div class="controls">
-    <input id="apiBase" type="text" value="http://localhost:8000" placeholder="http://127.0.0.1:8000" class="mono" />
+    <input id="apiBase" type="text" value="" placeholder="http://127.0.0.1:8000" class="mono" />
     <span id="status" class="pending mono">connecting…</span>
     <button class="ghost" onclick="refreshAll()">Reload</button>
   </div>
@@ -197,9 +196,8 @@
         <div class="sub">Inertia (lower is tighter) and silhouette score (higher is better-separated) across candidate K values</div>
       </div>
       <div class="inline-form">
-        <label for="kInput">Re-cluster with K</label>
-        <input id="kInput" type="number" min="2" max="20" class="mono" placeholder="4" />
-        <button id="recomputeBtn" onclick="recompute()">Recompute</button>
+        <label for="recomputeBtn">Retrain offline: <code>python train.py --k N</code></label>
+        <button id="recomputeBtn" onclick="recompute()">Reload model</button>
       </div>
     </div>
     <div class="chart-wrap"><canvas id="elbowChart"></canvas></div>
@@ -242,7 +240,7 @@
 <script>
 const PALETTE = ['#E8B04B', '#4FD1C5', '#9B8CF2', '#E0708A', '#A9D171', '#6FB3E0', '#F2A65A', '#7EC8B0'];
 const state = {
-  page: 0, limit: 15, cluster: '', totalRows: 0, highlightId: null,
+  page: 0, limit: 15, cluster: '', totalRows: 0, highlightId: null, highlightRow: null,
   pieChart: null, barChart: null, pcaChart: null, elbowChart: null,
 };
 
@@ -300,11 +298,10 @@ async function refreshAll(){
     renderKPIs(summary, sizes, health);
     renderPie(sizes);
     renderBar(summary);
+    populateClusterFilter(sizes);  // sets state.segmentNames, which the PCA legend uses
     renderPCA(pca);
-    populateClusterFilter(sizes);
     loadElbow();
 
-    document.getElementById('kInput').value = health.active_k ?? '';
 
     state.page = 0;
     loadCustomerTable();
@@ -444,18 +441,16 @@ async function loadElbow(){
 
 async function recompute(){
   const btn = document.getElementById('recomputeBtn');
-  const k = document.getElementById('kInput').value;
   btn.disabled = true;
-  btn.textContent = 'Recomputing…';
+  btn.textContent = 'Reloading…';
   try{
-    const qs = k ? `?k=${encodeURIComponent(k)}` : '';
-    await fetchJSON(`/api/refresh${qs}`, { method: 'POST' });
+    await fetchJSON('/api/refresh', { method: 'POST' });
     await refreshAll();
   }catch(err){
-    showError(`Recompute failed. Details: ${err.message}`);
+    showError(`Reload failed. Details: ${err.message}`);
   }finally{
     btn.disabled = false;
-    btn.textContent = 'Recompute';
+    btn.textContent = 'Reload model';
   }
 }
 
@@ -504,7 +499,11 @@ async function loadCustomerTable(){
       emptyEl.style.display = 'block';
     } else {
       emptyEl.style.display = 'none';
-      tbody.innerHTML = data.results.map(rowHtml).join('');
+      // Keep a looked-up customer visible even when it is not on this page.
+      const pin = state.highlightRow;
+      const pinned = pin && String(pin.Cluster) === state.cluster
+        && !data.results.some(r => r['Customer ID'] === pin['Customer ID']);
+      tbody.innerHTML = (pinned ? [pin, ...data.results] : data.results).map(rowHtml).join('');
     }
 
     document.getElementById('tableCount').textContent = `${data.total} customers`;
@@ -529,6 +528,7 @@ async function lookupCustomer(){
   try{
     const c = await fetchJSON(`/api/customers/${encodeURIComponent(id)}`);
     state.highlightId = c['Customer ID'];
+    state.highlightRow = c;
     resultEl.style.display = 'block';
     resultEl.innerHTML = `Customer <strong>${c['Customer ID']}</strong> is in <strong>${c.segment_name}</strong> ` +
       `— Recency ${c.Recency}d, Frequency ${c.Frequency}, Monetary £${Number(c.Monetary).toFixed(0)}, ` +
@@ -541,6 +541,7 @@ async function lookupCustomer(){
     await loadCustomerTable();
   }catch(err){
     state.highlightId = null;
+    state.highlightRow = null;
     resultEl.style.display = 'block';
     resultEl.textContent = `No customer found with ID ${id}.`;
   }
